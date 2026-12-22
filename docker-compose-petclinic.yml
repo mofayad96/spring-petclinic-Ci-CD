@@ -7,6 +7,7 @@ services:
       dockerfile: Dockerfile.multistage
     container_name: spring-petclinic-app
     environment:
+      SPRING_PROFILES_ACTIVE: mysql
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/petclinic
       SPRING_DATASOURCE_USERNAME: petclinic
       SPRING_DATASOURCE_PASSWORD: petclinic
