@@ -1,5 +1,5 @@
 permissions:
-  contents: read
+  contents: read # default permissions for jobs unless its overriden
 name: ci workflow of springpetclinic
 on:
   push:
@@ -22,14 +22,8 @@ jobs:
         with:
           java-version: 17
           distribution: temurin
+          cache: maven
 
-      - name: Cache Maven packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
 
       - name: build and test code using maven
         run: mvn clean install
