@@ -1,6 +1,9 @@
-permissions:
-  contents: read # default permissions for jobs unless its overriden
+
 name: ci workflow of springpetclinic
+
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -8,11 +11,15 @@ on:
       - k8s/petclinic-chart/values-dev.yaml
       - k8s/petclinic-chart/values-staging.yaml
       - k8s/petclinic-chart/values-prod.yaml
+
   pull_request:
     branches: [main]
+
 jobs:
+
   build-and-test-code:
     runs-on: ubuntu-latest
+
     steps:
       - name: checkout code
         uses: actions/checkout@v4
@@ -24,7 +31,6 @@ jobs:
           distribution: temurin
           cache: maven
 
-
       - name: build and test code using maven
         run: mvn clean install
 
@@ -35,10 +41,12 @@ jobs:
           path: target/surefire-reports/
         if: always()
 
+
   build-and-scan-docker-image:
     needs: build-and-test-code
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+
     steps:
       - name: checkout code
         uses: actions/checkout@v4
@@ -62,16 +70,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Cache Trivy database
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/trivy
-          key: ${{ runner.os }}-trivy-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-trivy-
-
       - name: Scan filesystem (Trivy)
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           scan-type: "fs"
           scan-ref: "."
@@ -81,7 +81,7 @@ jobs:
           cache-dir: ~/.cache/trivy
 
       - name: Scan Docker image (Trivy)
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: springpetclinic:${{ github.sha }}
           format: table
@@ -97,24 +97,19 @@ jobs:
           path: ${{ github.workspace }}/trivy-report.txt
         if: always()
 
+
   build-scan-push-docker-image:
     needs: build-and-test-code
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     permissions:
       id-token: write
       contents: write
+
     steps:
       - name: checkout code
         uses: actions/checkout@v4
-
-      - name: Cache Docker layers
-        uses: actions/cache@v4
-        with:
-          path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-
 
       - name: Docker Setup Buildx
         uses: docker/setup-buildx-action@v3.11.1
@@ -144,14 +139,6 @@ jobs:
             springpetclinic:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Cache Trivy database
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/trivy
-          key: ${{ runner.os }}-trivy-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-trivy-
 
       - name: Scan filesystem (Trivy)
         uses: aquasecurity/trivy-action@v0.35.0
@@ -218,7 +205,6 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           tag = "${{ github.sha }}"
-          # Update dev environment values (auto-deploy)
           dev_path = Path("k8s/petclinic-chart/values-dev.yaml")
           lines = dev_path.read_text().splitlines()
           for index, line in enumerate(lines):
