@@ -1,6 +1,4 @@
-
 name: ci workflow of springpetclinic
-
 permissions:
   contents: read
 
@@ -53,10 +51,6 @@ jobs:
 
       - name: Docker Setup Buildx
         uses: docker/setup-buildx-action@v3.11.1
-        with:
-          driver-opts: |
-            image=moby/buildkit:latest
-            network=host
 
       - name: Build and tag image
         uses: docker/build-push-action@v6
@@ -96,7 +90,6 @@ jobs:
           name: trivy-report-petclinic
           path: ${{ github.workspace }}/trivy-report.txt
         if: always()
-
 
   build-scan-push-docker-image:
     needs: build-and-test-code
@@ -113,20 +106,16 @@ jobs:
 
       - name: Docker Setup Buildx
         uses: docker/setup-buildx-action@v3.11.1
-        with:
-          driver-opts: |
-            image=moby/buildkit:latest
-            network=host
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
-          aws-region: ${{ secrets.AWS_REGION }}
+      # - name: Configure AWS credentials (OIDC)
+      #   uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+      #     aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+      # - name: Login to Amazon ECR
+      #   id: login-ecr
+      #   uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and tag image
         uses: docker/build-push-action@v6
@@ -167,67 +156,67 @@ jobs:
           path: ${{ github.workspace }}/trivy-report.txt
         if: always()
 
-      - name: Tag and push to ECR
-        id: push-to-ecr
-        run: |
-          ECR=${{ steps.login-ecr.outputs.registry }}/springpetclinic
-          docker tag springpetclinic:${{ github.sha }} $ECR:${{ github.sha }}
-          docker push $ECR:${{ github.sha }}
-          echo "ECR_IMAGE=$ECR:${{ github.sha }}" >> $GITHUB_OUTPUT
+      # - name: Tag and push to ECR
+      #   id: push-to-ecr
+      #   run: |
+      #     ECR=${{ steps.login-ecr.outputs.registry }}/springpetclinic
+      #     docker tag springpetclinic:${{ github.sha }} $ECR:${{ github.sha }}
+      #     docker push $ECR:${{ github.sha }}
+      #     echo "ECR_IMAGE=$ECR:${{ github.sha }}" >> $GITHUB_OUTPUT
 
-      - name: Install Cosign
-        uses: sigstore/cosign-installer@v3.7.0
-        with:
-          cosign-release: "v2.4.0"
+      # - name: Install Cosign
+      #   uses: sigstore/cosign-installer@v3.7.0
+      #   with:
+      #     cosign-release: "v2.4.0"
 
-      - name: Sign Docker image with Cosign (Keyless)
-        run: |
-          cosign sign --yes \
-            ${{ steps.push-to-ecr.outputs.ECR_IMAGE }}
-        env:
-          COSIGN_EXPERIMENTAL: true
+      # - name: Sign Docker image with Cosign (Keyless)
+      #   run: |
+      #     cosign sign --yes \
+      #       ${{ steps.push-to-ecr.outputs.ECR_IMAGE }}
+      #   env:
+      #     COSIGN_EXPERIMENTAL: true
 
-      - name: Verify Cosign signature
-        run: |
-          cosign verify \
-            ${{ steps.push-to-ecr.outputs.ECR_IMAGE }} \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}/\.github/workflows/.*" \
-            --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
-        env:
-          COSIGN_EXPERIMENTAL: true
+      # - name: Verify Cosign signature
+      #   run: |
+      #     cosign verify \
+      #       ${{ steps.push-to-ecr.outputs.ECR_IMAGE }} \
+      #       --certificate-identity-regexp="https://github.com/${{ github.repository }}/\.github/workflows/.*" \
+      #       --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+      #   env:
+      #     COSIGN_EXPERIMENTAL: true
 
-      - name: Update gitops image tag (auto-deploy to dev)
-        run: |
-          git clone https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git gitops-repo
-          cd gitops-repo
-          git checkout gitops
+      # - name: Update gitops image tag (auto-deploy to dev)
+      #   run: |
+      #     git clone https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git gitops-repo
+      #     cd gitops-repo
+      #     git checkout gitops
 
-          python3 - <<'PY'
-          from pathlib import Path
-          tag = "${{ github.sha }}"
-          dev_path = Path("k8s/petclinic-chart/values-dev.yaml")
-          lines = dev_path.read_text().splitlines()
-          for index, line in enumerate(lines):
-              if line.strip().startswith("tag:"):
-                  indent = line[:len(line) - len(line.lstrip())]
-                  lines[index] = f'{indent}tag: "{tag}"'
-                  break
-          dev_path.write_text("\n".join(lines) + "\n")
-          PY
+      #     python3 - <<'PY'
+      #     from pathlib import Path
+      #     tag = "${{ github.sha }}"
+      #     dev_path = Path("k8s/petclinic-chart/values-dev.yaml")
+      #     lines = dev_path.read_text().splitlines()
+      #     for index, line in enumerate(lines):
+      #         if line.strip().startswith("tag:"):
+      #             indent = line[:len(line) - len(line.lstrip())]
+      #             lines[index] = f'{indent}tag: "{tag}"'
+      #             break
+      #     dev_path.write_text("\n".join(lines) + "\n")
+      #     PY
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add k8s/petclinic-chart/values-dev.yaml
-          git commit -m "chore(gitops): deploy image ${{ github.sha }} to dev"
-          git push origin gitops
+      #     git config user.name "github-actions[bot]"
+      #     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      #     git add k8s/petclinic-chart/values-dev.yaml
+      #     git commit -m "chore(gitops): deploy image ${{ github.sha }} to dev"
+      #     git push origin gitops
 
-      - name: Notify Slack
-        uses: slackapi/slack-github-action@v1.27.0
-        if: always()
-        with:
-          payload: |
-            {
-              "text": "Build finished for *${{ github.repository }}* on branch *${{ github.ref_name }}* \nStatus: ${{ job.status }}"
-            }
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      # - name: Notify Slack
+      #   uses: slackapi/slack-github-action@v1.27.0
+      #   if: always()
+      #   with:
+      #     payload: |
+      #       {
+      #         "text": "Build finished for *${{ github.repository }}* on branch *${{ github.ref_name }}* \nStatus: ${{ job.status }}"
+      #       }
+      #   env:
+      #     SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
