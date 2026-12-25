@@ -73,6 +73,7 @@ jobs:
           format: table
           severity: CRITICAL
           exit-code: 0
+          output: trivy-fs-report.txt
           cache-dir: ~/.cache/trivy
 
       - name: Scan Docker image (Trivy)
@@ -82,14 +83,16 @@ jobs:
           format: table
           severity: CRITICAL
           exit-code: 0
-          output: trivy-report.txt
+          output: trivy-image-report.txt
           cache-dir: ~/.cache/trivy
 
-      - name: Upload Trivy report
+      - name: Upload Trivy reports
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-report-petclinic
-          path: ${{ github.workspace }}/trivy-report.txt
+          name: trivy-reports-petclinic
+          path: |
+            ${{ github.workspace }}/trivy-fs-report.txt
+            ${{ github.workspace }}/trivy-image-report.txt
         if: always()
 
   build-scan-push-docker-image:
@@ -139,6 +142,7 @@ jobs:
           format: table
           severity: CRITICAL
           exit-code: 0
+          output: trivy-fs-report.txt
           cache-dir: ~/.cache/trivy
 
       - name: Scan Docker image (Trivy)
@@ -148,14 +152,16 @@ jobs:
           format: table
           severity: CRITICAL
           exit-code: 0
-          output: trivy-report.txt
+          output: trivy-image-report.txt
           cache-dir: ~/.cache/trivy
 
-      - name: Upload Trivy report
+      - name: Upload Trivy reports
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-report-petclinic
-          path: ${{ github.workspace }}/trivy-report.txt
+          name: trivy-reports-petclinic
+          path: |
+            ${{ github.workspace }}/trivy-fs-report.txt
+            ${{ github.workspace }}/trivy-image-report.txt
         if: always()
 
       # - name: Tag and push to ECR
