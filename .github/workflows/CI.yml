@@ -69,6 +69,7 @@ jobs:
         with:
           scan-type: "fs"
           scan-ref: "."
+          scanners: vuln,secret,misconfig
           format: table
           severity: CRITICAL
           exit-code: 0
